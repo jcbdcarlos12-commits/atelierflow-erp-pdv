@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AtelierFlow ERP | Gestão de Moda & PDV</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para Gráficos Gerenciais -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        sidebar: '#0f172a',
+                        sidebarHover: '#1e293b',
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilização personalizada de barra de rolagem e impressão */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-print-area, #receipt-print-area * {
+                visibility: visible;
+            }
+            #receipt-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden">
+
+    <!-- Container Principal -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        
+        <!-- Backdrop Mobile Sidebar -->
+        <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+        <!-- Sidebar Escura / Elegante -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-sidebar text-slate-300 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none shrink-0">
+            <!-- Brand Header -->
+            <div class="h-20 flex items-center justify-between px-6 border-b border-slate-800/80">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center text-white shadow-lg shadow-brand-600/30">
+                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-bold text-white text-lg tracking-tight block leading-none">AtelierFlow</span>
+                        <span class="text-[11px] uppercase tracking-widest text-indigo-400 font-semibold mt-1 block">Fashion ERP & PDV</span>
+                    </div>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 text-slate-400 hover:text-white rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Navegação Principal -->
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-3">Operacional</p>
+                
+                <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-md shadow-brand-600/20">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard Gerencial</span>
+                </button>
+
+                <button onclick="navigate('pdv')" data-nav="pdv" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebarHover hover:text-white transition-all">
+                    <div class="flex items-center gap-3.5">
+                        <i data-lucide="monitor-smartphone" class="w-5 h-5 text-emerald-400"></i>
+                        <span>Frente de Caixa (PDV)</span>
+                    </div>
+                    <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 rounded-full border border-emerald-500/30">RÁPIDO</span>
+                </button>
+
+                <button onclick="navigate('estoque')" data-nav="estoque" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebarHover hover:text-white transition-all">
+                    <div class="flex items-center gap-3.5">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                        <span>Estoque & Grade SKU</span>
+                    </div>
+                    <span id="nav-low-stock-badge" class="hidden px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 rounded-full border border-amber-500/30">0</span>
+                </button>
+
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-6 mb-3 pt-4 border-t border-slate-800/80">Relacionamento & Gestão</p>
+
+                <button onclick="navigate('clientes')" data-nav="clientes" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebarHover hover:text-white transition-all">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span>Clientes & CRM</span>
+                </button>
+
+                <button onclick="navigate('relatorios')" data-nav="relatorios" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebarHover hover:text-white transition-all">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span>Relatórios & Vendas</span>
+                </button>
+            </nav>
+
+            <!-- Rodapé da Sidebar (Status e Reset Demo) -->
+            <div class="p-4 border-t border-slate-800/80 bg-slate-900/50">
+                <div class="flex items-center gap-3 mb-3 px-2">
+                    <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400 font-bold text-sm">
+                        LJ
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="text-sm font-semibold text-white truncate">Loja Conceito Matriz</p>
+                        <p class="text-xs text-emerald-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Caixa Aberto
+                        </p>
+                    </div>
+                </div>
+                <button onclick="confirmResetDemoData()" class="w-full py-2 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-xs text-slate-400 hover:text-slate-200 flex items-center justify-center gap-2 transition-colors border border-slate-700/60">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Restaurar Dados Demo</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área Principal -->
+        <div class="flex-1 flex flex-col min-w-0">
+            
+            <!-- Header Superior -->
+            <header class="h-20 bg-white border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h1 id="page-title" class="font-display font-bold text-xl sm:text-2xl text-slate-900">Dashboard Gerencial</h1>
+                        <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500 hidden sm:block">Visão geral de faturamento, giro de peças e indicadores da loja</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="hidden md:flex items-center gap-2 px-3.5 py-2 bg-slate-100 rounded-xl text-xs font-medium text-slate-600">
+                        <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i>
+                        <span id="current-date-display"></span>
+                    </div>
+                    <button onclick="navigate('pdv')" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-brand-600/20 flex items-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Nova Venda (PDV)</span>
+                        <span class="sm:hidden">PDV</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Conteúdo Dinâmico das Views -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+                
+                <!-- ==================== 1. VIEW: DASHBOARD ==================== -->
+                <section id="view-dashboard" class="space-y-6">
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+                        <!-- KPI 1 -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Faturamento Hoje</span>
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h3 id="kpi-today-revenue" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">R$ 0,00</h3>
+                                <span id="kpi-today-count" class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">0 vendas</span>
+                            </div>
+                        </div>
+
+                        <!-- KPI 2 -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Ticket Médio</span>
+                                <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                                    <i data-lucide="receipt" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h3 id="kpi-avg-ticket" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">R$ 0,00</h3>
+                                <span class="text-xs font-medium text-slate-500">Geral ativo</span>
+                            </div>
+                        </div>
+
+                        <!-- KPI 3 -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Peças Vendidas</span>
+                                <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                                    <i data-lucide="shirt" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h3 id="kpi-items-sold" class="font-display font-bold text-2xl sm:text-3xl text-slate-900">0</h3>
+                                <span id="kpi-stock-total" class="text-xs font-medium text-violet-600 bg-violet-50 px-2.5 py-1 rounded-full">0 em estoque</span>
+                            </div>
+                        </div>
+
+                        <!-- KPI 4 -->
+                        <div onclick="navigate('estoque', true)" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-amber-300 transition-all">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-sm font-medium text-slate-500">Alerta Estoque Baixo</span>
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <h3 id="kpi-low-stock" class="font-display font-bold text-2xl sm:text-3xl text-amber-600">0</h3>
+                                <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full flex items-center gap-1">
+                                    Ver grades <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráficos & Ranking -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Gráfico Interativo de Faturamento -->
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                                <div>
+                                    <h2 class="font-display font-bold text-lg text-slate-900">Desempenho de Faturamento</h2>
+                                    <p class="text-xs text-slate-500">Receita bruta de vendas concluídas por período</p>
+                                </div>
+                                <div class="inline-flex p-1 bg-slate-100 rounded-xl self-start">
+                                    <button onclick="setChartPeriod('weekly')" id="btn-chart-weekly" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition-all">Últimos 7 dias</button>
+                                    <button onclick="setChartPeriod('monthly')" id="btn-chart-monthly" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">Mensal (6 meses)</button>
+                                </div>
+                            </div>
+                            <div class="relative flex-1 min-h-[280px] w-full">
+                                <canvas id="revenueChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Ranking de Peças Mais Vendidas -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <h2 class="font-display font-bold text-lg text-slate-900">Peças Mais Vendidas</h2>
+                                    <p class="text-xs text-slate-500">Top giro por volume de saída</p>
+                                </div>
+                                <i data-lucide="award" class="w-5 h-5 text-amber-500"></i>
+                            </div>
+                            <div id="top-products-list" class="space-y-4 flex-1 overflow-y-auto">
+                                <!-- Preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alertas de Grade Crítica -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                <h2 class="font-display font-bold text-base text-slate-900">Reposição Recomendada (Grades com ≤ 2 unidades)</h2>
+                            </div>
+                            <button onclick="navigate('estoque')" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Gerenciar Estoque →</button>
+                        </div>
+                        <div id="dashboard-low-stock-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. VIEW: FRENTE DE CAIXA (PDV) ==================== -->
+                <section id="view-pdv" class="hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        
+                        <!-- Coluna Esquerda: Catálogo & Seleção de Grade (7 cols) -->
+                        <div class="lg:col-span-7 space-y-5">
+                            <!-- Barra de Busca e Filtros Rápidos -->
+                            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+                                <div class="relative">
+                                    <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="pdv-search" oninput="renderPdvProducts()" placeholder="Buscar peça por nome, código SKU ou marca..." class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                                </div>
+                                <div id="pdv-category-pills" class="flex items-center gap-2 overflow-x-auto pb-1">
+                                    <!-- Pills geradas via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Grid de Produtos PDV -->
+                            <div id="pdv-products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <!-- Cards de produtos para PDV -->
+                            </div>
+                        </div>
+
+                        <!-- Coluna Direita: Carrinho & Checkout (5 cols) -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:sticky lg:top-24 overflow-hidden">
+                            <!-- Cabeçalho do Carrinho -->
+                            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <i data-lucide="shopping-cart" class="w-5 h-5 text-emerald-400"></i>
+                                    <h2 class="font-display font-bold text-base">Sacola de Venda</h2>
+                                </div>
+                                <button onclick="clearCart()" class="text-xs text-slate-400 hover:text-rose-400 flex items-center gap-1 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Limpar
+                                </button>
+                            </div>
+
+                            <!-- Seleção de Cliente -->
+                            <div class="p-4 bg-slate-50 border-b border-slate-200/80">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Cliente (Opcional - Pontuação & Histórico)</label>
+                                <div class="flex gap-2">
+                                    <select id="pdv-customer-select" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="">Venda Avulsa (Consumidor Final)</option>
+                                    </select>
+                                    <button onclick="openCustomerModal()" title="Novo Cliente Rápido" class="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-brand-600 rounded-xl transition-colors">
+                                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Lista de Itens no Carrinho -->
+                            <div id="pdv-cart-items" class="p-4 space-y-3 max-h-[300px] overflow-y-auto divide-y divide-slate-100">
+                                <!-- Itens inseridos dinamicamente -->
+                            </div>
+
+                            <!-- Resumo Financeiro & Pagamento -->
+                            <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-4">
+                                <!-- Subtotal e Desconto -->
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between text-slate-600">
+                                        <span>Subtotal (<span id="pdv-total-qty">0</span> peças)</span>
+                                        <span id="pdv-subtotal" class="font-semibold">R$ 0,00</span>
+                                    </div>
+                                    
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-slate-600">Desconto</span>
+                                        <div class="flex items-center gap-1.5">
+                                            <select id="pdv-discount-type" onchange="updateCartTotals()" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium">
+                                                <option value="percent">%</option>
+                                                <option value="fixed">R$</option>
+                                            </select>
+                                            <input type="number" id="pdv-discount-value" min="0" step="0.01" value="0" oninput="updateCartTotals()" class="w-20 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-right text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+                                        <span class="font-bold text-slate-900 text-base">Total a Pagar</span>
+                                        <span id="pdv-final-total" class="font-display font-extrabold text-2xl text-brand-600">R$ 0,00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Forma de Pagamento -->
+                                <div class="space-y-2.5">
+                                    <label class="block text-xs font-semibold text-slate-700">Forma de Pagamento</label>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        <button type="button" onclick="selectPaymentMethod('PIX')" data-pay="PIX" class="pay-method-btn py-2 px-2 rounded-xl border-2 border-brand-600 bg-brand-50 text-brand-700 text-xs font-bold flex flex-col items-center gap-1 transition-all">
+                                            <i data-lucide="qr-code" class="w-4 h-4"></i> PIX
+                                        </button>
+                                        <button type="button" onclick="selectPaymentMethod('Crédito')" data-pay="Crédito" class="pay-method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex flex-col items-center gap-1 transition-all">
+                                            <i data-lucide="credit-card" class="w-4 h-4"></i> Crédito
+                                        </button>
+                                        <button type="button" onclick="selectPaymentMethod('Débito')" data-pay="Débito" class="pay-method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex flex-col items-center gap-1 transition-all">
+                                            <i data-lucide="wallet-cards" class="w-4 h-4"></i> Débito
+                                        </button>
+                                        <button type="button" onclick="selectPaymentMethod('Dinheiro')" data-pay="Dinheiro" class="pay-method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex flex-col items-center gap-1 transition-all">
+                                            <i data-lucide="banknote" class="w-4 h-4"></i> Dinheiro
+                                        </button>
+                                    </div>
+
+                                    <!-- Opções Condicionais: Parcelamento Crédito -->
+                                    <div id="payment-credit-options" class="hidden pt-1">
+                                        <label class="block text-xs text-slate-600 mb-1">Parcelamento</label>
+                                        <select id="pdv-installments" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
+                                            <!-- Gerado dinamicamente conforme total -->
+                                        </select>
+                                    </div>
+
+                                    <!-- Opções Condicionais: Troco Dinheiro -->
+                                    <div id="payment-cash-options" class="hidden pt-1 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <label class="text-xs text-slate-600">Valor Recebido (R$)</label>
+                                            <input type="number" id="pdv-cash-received" step="0.01" oninput="calculateCashChange()" placeholder="0,00" class="w-28 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-right text-sm font-bold">
+                                        </div>
+                                        <div class="flex justify-between text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700">
+                                            <span>Troco a devolver:</span>
+                                            <span id="pdv-cash-change">R$ 0,00</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Botão Finalizar Venda -->
+                                <button onclick="finalizeSale()" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                    <span>Finalizar Venda & Emitir Recibo</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. VIEW: ESTOQUE & GRADE SKU ==================== -->
+                <section id="view-estoque" class="hidden space-y-6">
+                    <!-- Barra de Ações e Filtros -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
+                        <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                            <div class="relative flex-1 max-w-md">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="stock-search" oninput="renderStockTable()" placeholder="Filtrar por nome, SKU ou marca..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <select id="stock-category-filter" onchange="renderStockTable()" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="ALL">Todas as Categorias</option>
+                            </select>
+                            <label class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs font-semibold text-amber-800 cursor-pointer select-none">
+                                <input type="checkbox" id="stock-low-only" onchange="renderStockTable()" class="rounded text-amber-600 focus:ring-amber-500">
+                                <span>Apenas Estoque Baixo</span>
+                            </label>
+                        </div>
+
+                        <button onclick="openProductModal()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Cadastrar Produto / Grade</span>
+                        </button>
+                    </div>
+
+                    <!-- Lista / Tabela de Produtos com Grades -->
+                    <div id="stock-products-container" class="space-y-4">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </section>
+
+                <!-- ==================== 4. VIEW: CLIENTES & CRM ==================== -->
+                <section id="view-clientes" class="hidden space-y-6">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
+                        <div class="relative flex-1 max-w-md">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="customer-search" oninput="renderCustomers()" placeholder="Buscar cliente por nome, telefone ou CPF..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <button onclick="openCustomerModal()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Novo Cliente</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" id="customers-grid">
+                        <!-- Cards de Clientes com LTV -->
+                    </div>
+                </section>
+
+                <!-- ==================== 5. VIEW: RELATÓRIOS & VENDAS ==================== -->
+                <section id="view-relatorios" class="hidden space-y-6">
+                    <!-- Filtros de Relatório -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-end">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Data Inicial</label>
+                                <input type="date" id="report-date-start" onchange="renderReports()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Data Final</label>
+                                <input type="date" id="report-date-end" onchange="renderReports()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Forma de Pagamento</label>
+                                <select id="report-payment-filter" onchange="renderReports()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                                    <option value="ALL">Todas as Formas</option>
+                                    <option value="PIX">PIX</option>
+                                    <option value="Crédito">Cartão de Crédito</option>
+                                    <option value="Débito">Cartão de Débito</option>
+                                    <option value="Dinheiro">Dinheiro</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="clearReportFilters()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors">
+                                Limpar Filtros
+                            </button>
+                            <button onclick="exportSalesCSV()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-2 transition-colors">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Exportar CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Resumo do Período Filtrado -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
+                            <p class="text-xs text-slate-500">Faturamento Filtrado (Ativo)</p>
+                            <p id="rep-total-revenue" class="font-display font-bold text-xl text-slate-900 mt-1">R$ 0,00</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
+                            <p class="text-xs text-slate-500">Pedidos Concluídos</p>
+                            <p id="rep-total-orders" class="font-display font-bold text-xl text-emerald-600 mt-1">0</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
+                            <p class="text-xs text-slate-500">Vendas Estornadas</p>
+                            <p id="rep-canceled-orders" class="font-display font-bold text-xl text-rose-600 mt-1">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Tabela de Movimentação de Vendas -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4">Pedido</th>
+                                        <th class="py-3.5 px-4">Data / Hora</th>
+                                        <th class="py-3.5 px-4">Cliente</th>
+                                        <th class="py-3.5 px-4">Itens</th>
+                                        <th class="py-3.5 px-4">Pagamento</th>
+                                        <th class="py-3.5 px-4">Total</th>
+                                        <th class="py-3.5 px-4">Status</th>
+                                        <th class="py-3.5 px-4 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reports-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Preenchido via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== MODAIS ==================== -->
+
+    <!-- Modal 1: Cadastro / Edição de Produto e Matriz de Grade SKU -->
+    <div id="modal-product" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="layers" class="w-5 h-5 text-brand-400"></i>
+                    <h3 id="modal-product-title" class="font-display font-bold text-lg">Cadastrar Novo Produto</h3>
+                </div>
+                <button onclick="closeModal('modal-product')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <form id="form-product" onsubmit="saveProduct(event)" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="prod-id">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Peça *</label>
+                        <input type="text" id="prod-name" required placeholder="Ex: Camisa Linho Manga Longa" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Código SKU Base *</label>
+                        <input type="text" id="prod-sku" required placeholder="Ex: CAM-010" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm uppercase focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
+                        <select id="prod-category" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <option value="Camisas & Blusas">Camisas & Blusas</option>
+                            <option value="Calças & Jeans">Calças & Jeans</option>
+                            <option value="Vestidos & Saias">Vestidos & Saias</option>
+                            <option value="Casacos & Blazers">Casacos & Blazers</option>
+                            <option value="Acessórios">Acessórios</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Marca *</label>
+                        <input type="text" id="prod-brand" required placeholder="Ex: Atelier Studio" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Preço Custo (R$) *</label>
+                        <input type="number" id="prod-cost" step="0.01" min="0" required placeholder="0,00" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Preço Venda (R$) *</label>
+                        <input type="number" id="prod-price" step="0.01" min="0.01" required placeholder="0,00" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-brand-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Construtor de Grade Dinâmica (Cores x Tamanhos) -->
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-display font-bold text-sm text-slate-900">Grade de Cores e Tamanhos (PP ao GG)</h4>
+                            <p class="text-xs text-slate-500">Adicione cores e defina a quantidade em estoque para cada tamanho</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="new-variant-hex" value="#1e293b" class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white">
+                            <input type="text" id="new-variant-color" placeholder="Nome da cor (ex: Off-White)" class="w-40 border border-slate-200 rounded-xl px-3 py-1.5 text-xs bg-white">
+                            <button type="button" onclick="addVariantRow()" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cor
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-center border-collapse bg-white rounded-xl overflow-hidden border border-slate-200">
+                            <thead>
+                                <tr class="bg-slate-100 text-xs font-bold text-slate-600 border-b border-slate-200">
+                                    <th class="py-2.5 px-3 text-left">Cor</th>
+                                    <th class="py-2.5 px-2 w-16">PP</th>
+                                    <th class="py-2.5 px-2 w-16">P</th>
+                                    <th class="py-2.5 px-2 w-16">M</th>
+                                    <th class="py-2.5 px-2 w-16">G</th>
+                                    <th class="py-2.5 px-2 w-16">GG</th>
+                                    <th class="py-2.5 px-2 w-12"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="modal-variants-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Linhas de cores dinâmicas -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('modal-product')" class="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md">Salvar Produto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Seleção de Grade no PDV -->
+    <div id="modal-pdv-variant" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-display font-bold text-base">Selecionar Cor e Tamanho</h3>
+                <button onclick="closeModal('modal-pdv-variant')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div>
+                    <span id="pdv-modal-sku" class="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full">SKU</span>
+                    <h4 id="pdv-modal-name" class="font-display font-bold text-lg text-slate-900 mt-1">Nome do Produto</h4>
+                    <p id="pdv-modal-price" class="text-base font-bold text-emerald-600 mt-0.5">R$ 0,00</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">1. Escolha a Cor</label>
+                    <div id="pdv-modal-colors" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">2. Escolha o Tamanho Disponível</label>
+                    <div id="pdv-modal-sizes" class="grid grid-cols-5 gap-2"></div>
+                </div>
+
+                <button id="pdv-modal-confirm-btn" onclick="confirmAddVariantToCart()" class="w-full py-3 bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 text-white font-semibold text-sm rounded-xl transition-all">
+                    Adicionar à Sacola
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Cadastro / Edição de Cliente -->
+    <div id="modal-customer" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="modal-customer-title" class="font-display font-bold text-base">Cadastrar Cliente</h3>
+                <button onclick="closeModal('modal-customer')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveCustomer(event)" class="p-6 space-y-4">
+                <input type="hidden" id="cust-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
+                    <input type="text" id="cust-name" required placeholder="Ex: Mariana Costa" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / Telefone *</label>
+                        <input type="text" id="cust-phone" required placeholder="(27) 99999-0000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">CPF</label>
+                        <input type="text" id="cust-cpf" placeholder="000.000.000-00" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
+                        <input type="email" id="cust-email" placeholder="cliente@email.com" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tamanho Preferido</label>
+                        <select id="cust-size" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                            <option value="PP">PP</option>
+                            <option value="P">P</option>
+                            <option value="M" selected>M</option>
+                            <option value="G">G</option>
+                            <option value="GG">GG</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Observações & Preferências de Estilo</label>
+                    <textarea id="cust-notes" rows="2" placeholder="Ex: Gosta de tons neutros, tecidos naturais..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('modal-customer')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Salvar Cliente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Histórico de Compras do Cliente -->
+    <div id="modal-customer-history" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="hist-cust-name" class="font-display font-bold text-base">Histórico do Cliente</h3>
+                    <p id="hist-cust-meta" class="text-xs text-slate-400"></p>
+                </div>
+                <button onclick="closeModal('modal-customer-history')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 max-h-[70vh] overflow-y-auto space-y-4" id="hist-cust-list">
+                <!-- Preenchido via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 5: Comprovante / Recibo de Venda -->
+    <div id="modal-receipt" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 bg-emerald-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    <span class="font-display font-bold text-sm">Comprovante de Venda</span>
+                </div>
+                <button onclick="closeModal('modal-receipt')" class="text-emerald-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <!-- Área de Impressão do Cupom -->
+            <div id="receipt-print-area" class="p-6 bg-amber-50/40 font-mono text-xs text-slate-800 space-y-3">
+                <div class="text-center border-b border-dashed border-slate-300 pb-3">
+                    <p class="font-bold text-sm uppercase tracking-wider">ATELIERFLOW MODA & ESTILO</p>
+                    <p class="text-[11px] text-slate-500">CNPJ: 42.891.004/0001-88 • Vitória/ES</p>
+                    <p id="rec-date" class="text-[11px] text-slate-500 mt-1"></p>
+                    <p id="rec-id" class="font-bold text-slate-900 mt-1"></p>
+                </div>
+
+                <div class="border-b border-dashed border-slate-300 pb-2">
+                    <p><span class="text-slate-500">CLIENTE:</span> <span id="rec-customer" class="font-bold"></span></p>
+                </div>
+
+                <div class="space-y-1.5 border-b border-dashed border-slate-300 pb-3" id="rec-items">
+                    <!-- Itens do recibo -->
+                </div>
+
+                <div class="space-y-1 text-right">
+                    <p class="flex justify-between"><span>SUBTOTAL:</span> <span id="rec-subtotal"></span></p>
+                    <p class="flex justify-between text-emerald-700"><span>DESCONTO:</span> <span id="rec-discount"></span></p>
+                    <p class="flex justify-between font-bold text-sm text-slate-900 pt-1"><span>TOTAL PAGO:</span> <span id="rec-total"></span></p>
+                    <p class="flex justify-between text-[11px] text-slate-600 pt-1"><span>PAGAMENTO:</span> <span id="rec-payment"></span></p>
+                </div>
+
+                <div class="text-center pt-3 border-t border-dashed border-slate-300 text-[10px] text-slate-500">
+                    <p>Prazo de troca: até 30 dias com esta etiqueta/cupom.</p>
+                    <p class="font-semibold text-slate-700 mt-1">Obrigado pela preferência!</p>
+                </div>
+            </div>
+
+            <div class="p-4 bg-white border-t border-slate-100 flex gap-3">
+                <button onclick="window.print()" class="flex-1 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Cupom
+                </button>
+                <button onclick="closeModal('modal-receipt')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 6: Confirmação Genérica (Substitui confirm()) -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 id="confirm-title" class="font-display font-bold text-lg text-slate-900">Confirmar Ação</h3>
+                <p id="confirm-message" class="text-sm text-slate-500 mt-1"></p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                <button id="confirm-action-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+    <script>
+        // Chaves do LocalStorage
+        const STORAGE_KEYS = {
+            PRODUCTS: 'atelierflow_products_v1',
+            CUSTOMERS: 'atelierflow_customers_v1',
+            SALES: 'atelierflow_sales_v1'
+        };
+
+        const SIZES = ['PP', 'P', 'M', 'G', 'GG'];
+
+        // Estado Global da Aplicação
+        let state = {
+            products: [],
+            customers: [],
+            sales: [],
+            cart: [],
+            selectedPayment: 'PIX',
+            pdvCategory: 'ALL',
+            chartPeriod: 'weekly',
+            chartInstance: null,
+            modalVariants: [],
+            pdvActiveProduct: null,
+            pdvSelectedColorIdx: 0,
+            pdvSelectedSize: null
+        };
+
+        // ==================== DADOS INICIAIS (SEED) ====================
+        function getSeedData() {
+            const now = new Date();
+            const daysAgo = (d) => {
+                const date = new Date(now);
+                date.setDate(date.getDate() - d);
+                return date.toISOString();
+            };
+
+            const products = [
+                {
+                    id: 'p1',
+                    sku: 'CAM-101',
+                    name: 'Camisa Linho Puro Manga Longa',
+                    category: 'Camisas & Blusas',
+                    brand: 'Atelier Studio',
+                    cost: 89.90,
+                    price: 229.90,
+                    variants: [
+                        { color: 'Off-White', hex: '#f8fafc', stock: { PP: 2, P: 5, M: 6, G: 3, GG: 1 } },
+                        { color: 'Azul Marinho', hex: '#1e3a8a', stock: { PP: 1, P: 4, M: 2, G: 4, GG: 2 } }
+                    ]
+                },
+                {
+                    id: 'p2',
+                    sku: 'CAL-204',
+                    name: 'Calça Alfaiataria Pantalona',
+                    category: 'Calças & Jeans',
+                    brand: 'Vogue Line',
+                    cost: 110.00,
+                    price: 289.90,
+                    variants: [
+                        { color: 'Preto Clássico', hex: '#0f172a', stock: { PP: 1, P: 3, M: 5, G: 2, GG: 0 } },
+                        { color: 'Bege Areia', hex: '#d6c7b2', stock: { PP: 2, P: 2, M: 1, G: 3, GG: 1 } }
+                    ]
+                },
+                {
+                    id: 'p3',
+                    sku: 'VES-305',
+                    name: 'Vestido Midi Viscose Estampado',
+                    category: 'Vestidos & Saias',
+                    brand: 'Flora Brasil',
+                    cost: 95.00,
+                    price: 259.00,
+                    variants: [
+                        { color: 'Terracota', hex: '#c2410c', stock: { PP: 0, P: 2, M: 4, G: 2, GG: 1 } },
+                        { color: 'Verde Oliva', hex: '#3f6212', stock: { PP: 1, P: 3, M: 2, G: 1, GG: 0 } }
+                    ]
+                },
+                {
+                    id: 'p4',
+                    sku: 'CAS-402',
+                    name: 'Blazer Estruturado Botão Dourado',
+                    category: 'Casacos & Blazers',
+                    brand: 'Atelier Studio',
+                    cost: 145.00,
+                    price: 379.90,
+                    variants: [
+                        { color: 'Preto Clássico', hex: '#18181b', stock: { PP: 1, P: 2, M: 3, G: 1, GG: 1 } },
+                        { color: 'Off-White', hex: '#f1f5f9', stock: { PP: 0, P: 1, M: 2, G: 1, GG: 0 } }
+                    ]
+                },
+                {
+                    id: 'p5',
+                    sku: 'BLU-118',
+                    name: 'T-Shirt Algodão Pima Premium',
+                    category: 'Camisas & Blusas',
+                    brand: 'Essencials',
+                    cost: 35.00,
+                    price: 99.90,
+                    variants: [
+                        { color: 'Branco Neve', hex: '#ffffff', stock: { PP: 4, P: 8, M: 10, G: 6, GG: 3 } },
+                        { color: 'Preto', hex: '#09090b', stock: { PP: 3, P: 7, M: 8, G: 5, GG: 2 } },
+                        { color: 'Bordô', hex: '#881337', stock: { PP: 1, P: 2, M: 3, G: 2, GG: 1 } }
+                    ]
+                },
+                {
+                    id: 'p6',
+                    sku: 'JEA-219',
+                    name: 'Calça Jeans Mom Cintura Alta',
+                    category: 'Calças & Jeans',
+                    brand: 'Denim Co.',
+                    cost: 82.00,
+                    price: 219.90,
+                    variants: [
+                        { color: 'Azul Médio', hex: '#2563eb', stock: { PP: 2, P: 4, M: 5, G: 3, GG: 2 } }
+                    ]
+                }
+            ];
+
+            const customers = [
+                { id: 'c1', name: 'Camila Rodrigues', phone: '(27) 99812-3456', cpf: '123.456.789-00', email: 'camila.rod@email.com', size: 'M', notes: 'Cliente VIP. Prefere peças de linho e alfaiataria.' },
+                { id: 'c2', name: 'Fernanda Oliveira', phone: '(27) 99745-8899', cpf: '234.567.890-11', email: 'fer.oliveira@email.com', size: 'P', notes: 'Compra presentes com frequência.' },
+                { id: 'c3', name: 'Rafael Mendes', phone: '(27) 99611-2233', cpf: '345.678.901-22', email: 'rafa.mendes@email.com', size: 'G', notes: 'Gosta de camisetas básicas e camisas.' },
+                { id: 'c4', name: 'Juliana Vasconcelos', phone: '(27) 99500-7744', cpf: '456.789.012-33', email: 'ju.vasconcelos@email.com', size: 'M', notes: 'Avisar quando chegar vestidos midi.' }
+            ];
+
+            const sales = [
+                {
+                    id: 'VND-1001',
+                    date: daysAgo(5),
+                    customerId: 'c1',
+                    customerName: 'Camila Rodrigues',
+                    items: [
+                        { productId: 'p1', sku: 'CAM-101', name: 'Camisa Linho Puro Manga Longa', color: 'Off-White', size: 'M', qty: 1, price: 229.90 },
+                        { productId: 'p2', sku: 'CAL-204', name: 'Calça Alfaiataria Pantalona', color: 'Preto Clássico', size: 'M', qty: 1, price: 289.90 }
+                    ],
+                    subtotal: 519.80,
+                    discount: 19.80,
+                    total: 500.00,
+                    paymentMethod: 'Crédito',
+                    paymentDetails: '3x de R$ 166,67',
+                    status: 'Concluída'
+                },
+                {
+                    id: 'VND-1002',
+                    date: daysAgo(3),
+                    customerId: 'c2',
+                    customerName: 'Fernanda Oliveira',
+                    items: [
+                        { productId: 'p3', sku: 'VES-305', name: 'Vestido Midi Viscose Estampado', color: 'Terracota', size: 'P', qty: 1, price: 259.00 }
+                    ],
+                    subtotal: 259.00,
+                    discount: 0,
+                    total: 259.00,
+                    paymentMethod: 'PIX',
+                    paymentDetails: 'À vista',
+                    status: 'Concluída'
+                },
+                {
+                    id: 'VND-1003',
+                    date: daysAgo(2),
+                    customerId: 'c3',
+                    customerName: 'Rafael Mendes',
+                    items: [
+                        { productId: 'p5', sku: 'BLU-118', name: 'T-Shirt Algodão Pima Premium', color: 'Preto', size: 'G', qty: 2, price: 99.90 },
+                        { productId: 'p1', sku: 'CAM-101', name: 'Camisa Linho Puro Manga Longa', color: 'Azul Marinho', size: 'G', qty: 1, price: 229.90 }
+                    ],
+                    subtotal: 429.70,
+                    discount: 29.70,
+                    total: 400.00,
+                    paymentMethod: 'Débito',
+                    paymentDetails: 'À vista',
+                    status: 'Concluída'
+                },
+                {
+                    id: 'VND-1004',
+                    date: daysAgo(1),
+                    customerId: 'c4',
+                    customerName: 'Juliana Vasconcelos',
+                    items: [
+                        { productId: 'p4', sku: 'CAS-402', name: 'Blazer Estruturado Botão Dourado', color: 'Preto Clássico', size: 'M', qty: 1, price: 379.90 }
+                    ],
+                    subtotal: 379.90,
+                    discount: 0,
+                    total: 379.90,
+                    paymentMethod: 'Crédito',
+                    paymentDetails: '2x de R$ 189,95',
+                    status: 'Concluída'
+                },
+                {
+                    id: 'VND-1005',
+                    date: daysAgo(0),
+                    customerId: 'c1',
+                    customerName: 'Camila Rodrigues',
+                    items: [
+                        { productId: 'p6', sku: 'JEA-219', name: 'Calça Jeans Mom Cintura Alta', color: 'Azul Médio', size: 'M', qty: 1, price: 219.90 },
+                        { productId: 'p5', sku: 'BLU-118', name: 'T-Shirt Algodão Pima Premium', color: 'Branco Neve', size: 'M', qty: 1, price: 99.90 }
+                    ],
+                    subtotal: 319.80,
+                    discount: 0,
+                    total: 319.80,
+                    paymentMethod: 'PIX',
+                    paymentDetails: 'À vista',
+                    status: 'Concluída'
+                }
+            ];
+
+            return { products, customers, sales };
+        }
+
+        // ==================== PERSISTÊNCIA & INICIALIZAÇÃO ====================
+        function loadData() {
+            const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+            const savedCustomers = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+            const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+
+            if (!savedProducts || !savedCustomers || !savedSales) {
+                const seed = getSeedData();
+                state.products = seed.products;
+                state.customers = seed.customers;
+                state.sales = seed.sales;
+                saveAllData();
+            } else {
+                state.products = JSON.parse(savedProducts);
+                state.customers = JSON.parse(savedCustomers);
+                state.sales = JSON.parse(savedSales);
+            }
+        }
+
+        function saveAllData() {
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+            localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(state.customers));
+            localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+            updateLowStockBadge();
+        }
+
+        function confirmResetDemoData() {
+            openConfirmModal(
+                'Restaurar Dados de Demonstração?',
+                'Isso substituirá os produtos, clientes e vendas atuais pelos dados originais de exemplo.',
+                () => {
+                    const seed = getSeedData();
+                    state.products = seed.products;
+                    state.customers = seed.customers;
+                    state.sales = seed.sales;
+                    state.cart = [];
+                    saveAllData();
+                    refreshAllViews();
+                    showToast('Dados de demonstração restaurados com sucesso!', 'success');
+                }
+            );
+        }
+
+        // ==================== UTILITÁRIOS ====================
+        const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-800',
+                warning: 'bg-amber-500 text-slate-950 border-amber-600'
+            };
+            const icon = type === 'success' ? 'check-circle-2' : type === 'error' ? 'x-circle' : 'alert-triangle';
+            
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl shadow-xl border-l-4 ${colors[type]} text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const btn = document.getElementById('confirm-action-btn');
+            btn.onclick = () => {
+                closeModal('modal-confirm');
+                onConfirm();
+            };
+            openModal('modal-confirm');
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // ==================== NAVEGAÇÃO ENTRE TELAS ====================
+        function navigate(viewName, filterLowStock = false) {
+            const views = ['dashboard', 'pdv', 'estoque', 'clientes', 'relatorios'];
+            const titles = {
+                dashboard: ['Dashboard Gerencial', 'Visão geral de faturamento, giro de peças e indicadores da loja'],
+                pdv: ['Frente de Caixa (PDV)', 'Registro rápido de vendas com baixa automática na grade'],
+                estoque: ['Controle de Estoque & Grade SKU', 'Gerenciamento de produtos, cores, tamanhos e reposição'],
+                clientes: ['Gestão de Clientes (CRM)', 'Base de relacionamento, preferências de tamanho e histórico LTV'],
+                relatorios: ['Relatórios & Movimentação', 'Auditoria de vendas, estornos e exportação de dados']
+            };
+
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+            });
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const isTarget = btn.dataset.nav === viewName;
+                if (isTarget) {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all bg-brand-600 text-white shadow-md shadow-brand-600/20';
+                } else {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebarHover hover:text-white transition-all';
+                }
+            });
+
+            document.getElementById('page-title').textContent = titles[viewName][0];
+            document.getElementById('page-subtitle').textContent = titles[viewName][1];
+
+            // Fechar sidebar no mobile após navegar
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-backdrop').classList.add('hidden');
+            }
+
+            if (viewName === 'dashboard') renderDashboard();
+            if (viewName === 'pdv') renderPdv();
+            if (viewName === 'estoque') {
+                if (filterLowStock) document.getElementById('stock-low-only').checked = true;
+                renderStockTable();
+            }
+            if (viewName === 'clientes') renderCustomers();
+            if (viewName === 'relatorios') renderReports();
+
+            lucide.createIcons();
+        }
+
+        function refreshAllViews() {
+            updateLowStockBadge();
+            renderDashboard();
+            renderPdv();
+            renderStockTable();
+            renderCustomers();
+            renderReports();
+        }
+
+        // ==================== 1. LÓGICA DO DASHBOARD ====================
+        function getLowStockItems() {
+            const alerts = [];
+            state.products.forEach(prod => {
+                prod.variants.forEach(v => {
+                    SIZES.forEach(sz => {
+                        const qty = Number(v.stock[sz] || 0);
+                        if (qty <= 2) {
+                            alerts.push({
+                                productId: prod.id,
+                                sku: prod.sku,
+                                name: prod.name,
+                                color: v.color,
+                                hex: v.hex,
+                                size: sz,
+                                qty
+                            });
+                        }
+                    });
+                });
+            });
+            return alerts;
+        }
+
+        function updateLowStockBadge() {
+            const count = getLowStockItems().length;
+            const badge = document.getElementById('nav-low-stock-badge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderDashboard() {
+            const activeSales = state.sales.filter(s => s.status === 'Concluída');
+            const todayStr = new Date().toISOString().slice(0, 10);
+            
+            const todaySales = activeSales.filter(s => s.date.slice(0, 10) === todayStr);
+            const todayRevenue = todaySales.reduce((acc, s) => acc + s.total, 0);
+            
+            const totalRevenue = activeSales.reduce((acc, s) => acc + s.total, 0);
+            const avgTicket = activeSales.length > 0 ? totalRevenue / activeSales.length : 0;
+
+            let totalItemsSold = 0;
+            const productSalesMap = {};
+
+            activeSales.forEach(sale => {
+                sale.items.forEach(item => {
+                    totalItemsSold += item.qty;
+                    if (!productSalesMap[item.productId]) {
+                        productSalesMap[item.productId] = { name: item.name, sku: item.sku, qty: 0, revenue: 0 };
+                    }
+                    productSalesMap[item.productId].qty += item.qty;
+                    productSalesMap[item.productId].revenue += item.qty * item.price;
+                });
+            });
+
+            let totalStockUnits = 0;
+            state.products.forEach(p => {
+                p.variants.forEach(v => {
+                    SIZES.forEach(sz => totalStockUnits += Number(v.stock[sz] || 0));
+                });
+            });
+
+            const lowStockAlerts = getLowStockItems();
+
+            // Atualizar DOM dos KPIs
+            document.getElementById('kpi-today-revenue').textContent = formatBRL(todayRevenue);
+            document.getElementById('kpi-today-count').textContent = `${todaySales.length} venda(s) hoje`;
+            document.getElementById('kpi-avg-ticket').textContent = formatBRL(avgTicket);
+            document.getElementById('kpi-items-sold').textContent = totalItemsSold;
+            document.getElementById('kpi-stock-total').textContent = `${totalStockUnits} em estoque`;
+            document.getElementById('kpi-low-stock').textContent = lowStockAlerts.length;
+
+            // Ranking Top Peças
+            const topProducts = Object.values(productSalesMap).sort((a, b) => b.qty - a.qty).slice(0, 5);
+            const topContainer = document.getElementById('top-products-list');
+            
+            if (topProducts.length === 0) {
+                topContainer.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Nenhuma venda registrada ainda.</p>`;
+            } else {
+                const maxQty = topProducts[0].qty || 1;
+                topContainer.innerHTML = topProducts.map((item, idx) => `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-md ${idx === 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'} font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                <span class="font-semibold text-slate-800 truncate">${item.name}</span>
+                            </div>
+                            <span class="font-bold text-slate-900 shrink-0 ml-2">${item.qty} un.</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-brand-600 rounded-full" style="width: ${(item.qty / maxQty) * 100}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>SKU: ${item.sku}</span>
+                            <span>${formatBRL(item.revenue)}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Grid de Alerta Crítico no Dashboard
+            const alertGrid = document.getElementById('dashboard-low-stock-grid');
+            const criticalSubset = lowStockAlerts.sort((a, b) => a.qty - b.qty).slice(0, 4);
+            if (criticalSubset.length === 0) {
+                alertGrid.innerHTML = `<div class="col-span-full text-sm text-emerald-600 bg-emerald-50 p-3 rounded-xl font-medium">Todas as grades estão abastecidas acima do nível mínimo!</div>`;
+            } else {
+                alertGrid.innerHTML = criticalSubset.map(item => `
+                    <div class="p-3 rounded-xl border ${item.qty === 0 ? 'border-rose-200 bg-rose-50/50' : 'border-amber-200 bg-amber-50/40'} flex items-center justify-between">
+                        <div class="min-w-0 pr-2">
+                            <p class="text-xs font-bold text-slate-800 truncate">${item.name}</p>
+                            <div class="flex items-center gap-1.5 mt-1 text-[11px] text-slate-600">
+                                <span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background:${item.hex}"></span>
+                                <span>${item.color}</span>
+                                <span class="font-bold px-1.5 py-0.2 bg-white rounded border border-slate-200">${item.size}</span>
+                            </div>
+                        </div>
+                        <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${item.qty === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'} shrink-0">
+                            ${item.qty === 0 ? 'ESGOTADO' : item.qty + ' un.'}
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            renderRevenueChart();
+        }
+
+        function setChartPeriod(period) {
+            state.chartPeriod = period;
+            const btnW = document.getElementById('btn-chart-weekly');
+            const btnM = document.getElementById('btn-chart-monthly');
+            if (period === 'weekly') {
+                btnW.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition-all';
+                btnM.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                btnM.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition-all';
+                btnW.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            }
+            renderRevenueChart();
+        }
+
+        function renderRevenueChart() {
+            const ctx = document.getElementById('revenueChart');
+            if (!ctx) return;
+
+            const activeSales = state.sales.filter(s => s.status === 'Concluída');
+            let labels = [];
+            let values = [];
+
+            if (state.chartPeriod === 'weekly') {
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    const isoDay = d.toISOString().slice(0, 10);
+                    labels.push(d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
+                    const sum = activeSales
+                        .filter(s => s.date.slice(0, 10) === isoDay)
+                        .reduce((acc, s) => acc + s.total, 0);
+                    values.push(sum);
+                }
+            } else {
+                const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                const now = new Date();
+                for (let i = 5; i >= 0; i--) {
+                    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    labels.push(`${monthNames[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`);
+                    // Soma vendas reais + baseline histórico para meses anteriores
+                    const realSum = activeSales
+                        .filter(s => s.date.startsWith(ym))
+                        .reduce((acc, s) => acc + s.total, 0);
+                    const demoBaseline = i > 0 ? (3800 + ((5 - i) * 650)) : 0;
+                    values.push(realSum + demoBaseline);
+                }
+            }
+
+            if (state.chartInstance) {
+                state.chartInstance.destroy();
+            }
+
+            state.chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Faturamento (R$)',
+                        data: values,
+                        backgroundColor: '#4f46e5',
+                        hoverBackgroundColor: '#4338ca',
+                        borderRadius: 8,
+                        maxBarThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => ` ${formatBRL(context.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11 },
+                                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR')
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== 2. ESTOQUE & GRADE SKU ====================
+        function populateCategoryFilter() {
+            const select = document.getElementById('stock-category-filter');
+            const categories = [...new Set(state.products.map(p => p.category))];
+            select.innerHTML = `<option value="ALL">Todas as Categorias</option>` +
+                categories.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function renderStockTable() {
+            populateCategoryFilter();
+            const search = document.getElementById('stock-search').value.toLowerCase();
+            const catFilter = document.getElementById('stock-category-filter').value;
+            const lowOnly = document.getElementById('stock-low-only').checked;
+
+            const filtered = state.products.filter(prod => {
+                const matchText = prod.name.toLowerCase().includes(search) ||
+                                  prod.sku.toLowerCase().includes(search) ||
+                                  prod.brand.toLowerCase().includes(search);
+                const matchCat = catFilter === 'ALL' || prod.category === catFilter;
+                
+                let hasLow = false;
+                prod.variants.forEach(v => {
+                    SIZES.forEach(sz => {
+                        if (Number(v.stock[sz] || 0) <= 2) hasLow = true;
+                    });
+                });
+
+                return matchText && matchCat && (!lowOnly || hasLow);
+            });
+
+            const container = document.getElementById('stock-products-container');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-12 rounded-2xl border border-slate-200 text-center">
+                        <p class="text-slate-500 font-medium">Nenhum produto encontrado com os filtros aplicados.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(prod => {
+                let totalUnits = 0;
+                prod.variants.forEach(v => SIZES.forEach(sz => totalUnits += Number(v.stock[sz] || 0)));
+                const margin = prod.cost > 0 ? (((prod.price - prod.cost) / prod.price) * 100).toFixed(0) : 100;
+
+                return `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <!-- Cabeçalho do Produto -->
+                    <div class="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold tracking-wide">${prod.sku}</span>
+                                <span class="px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-semibold">${prod.category}</span>
+                                <span class="text-xs text-slate-500 font-medium">• Marca: <strong class="text-slate-700">${prod.brand}</strong></span>
+                            </div>
+                            <h3 class="font-display font-bold text-base sm:text-lg text-slate-900">${prod.name}</h3>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+                            <div class="text-left sm:text-right">
+                                <p class="text-[11px] text-slate-400">Custo / Venda (Margem ${margin}%)</p>
+                                <p class="text-sm font-bold text-slate-900">
+                                    <span class="text-slate-400 font-normal">${formatBRL(prod.cost)}</span> → <span class="text-emerald-600 text-base">${formatBRL(prod.price)}</span>
+                                </p>
+                            </div>
+                            <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-center">
+                                <span class="block text-[10px] uppercase font-bold text-slate-400">Total Grade</span>
+                                <span class="font-display font-extrabold text-sm text-slate-900">${totalUnits} un.</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openProductModal('${prod.id}')" title="Editar Produto e Grade" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-300 transition-colors">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteProduct('${prod.id}')" title="Excluir Produto" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-300 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Matriz de Grade (Cor x Tamanho com Ajuste Rápido) -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-100 bg-white">
+                                    <th class="py-2.5 px-5 text-left font-semibold">Variação de Cor</th>
+                                    ${SIZES.map(sz => `<th class="py-2.5 px-3 text-center font-bold w-28">Tam. ${sz}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${prod.variants.map((v, vIdx) => `
+                                    <tr class="hover:bg-slate-50/60">
+                                        <td class="py-3 px-5 font-medium text-slate-800">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="w-4 h-4 rounded-full border border-slate-300 shadow-2xs shrink-0" style="background-color: ${v.hex}"></span>
+                                                <span>${v.color}</span>
+                                            </div>
+                                        </td>
+                                        ${SIZES.map(sz => {
+                                            const qty = Number(v.stock[sz] || 0);
+                                            const badgeStyle = qty === 0 
+                                                ? 'bg-rose-50 text-rose-600 border-rose-200' 
+                                                : qty <= 2 
+                                                    ? 'bg-amber-50 text-amber-700 border-amber-200' 
+                                                    : 'bg-slate-50 text-slate-800 border-slate-200';
+                                            return `
+                                            <td class="py-2.5 px-2 text-center">
+                                                <div class="inline-flex items-center rounded-lg border ${badgeStyle} overflow-hidden">
+                                                    <button onclick="quickAdjustStock('${prod.id}', ${vIdx}, '${sz}', -1)" class="px-2 py-1 hover:bg-black/5 font-bold text-xs transition-colors">-</button>
+                                                    <span class="px-2.5 py-1 font-bold text-xs min-w-[28px]">${qty}</span>
+                                                    <button onclick="quickAdjustStock('${prod.id}', ${vIdx}, '${sz}', 1)" class="px-2 py-1 hover:bg-black/5 font-bold text-xs transition-colors">+</button>
+                                                </div>
+                                            </td>`;
+                                        }).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function quickAdjustStock(productId, variantIdx, size, delta) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod) return;
+            const current = Number(prod.variants[variantIdx].stock[size] || 0);
+            const next = Math.max(0, current + delta);
+            prod.variants[variantIdx].stock[size] = next;
+            saveAllData();
+            renderStockTable();
+            showToast(`Estoque atualizado: ${prod.sku} (${prod.variants[variantIdx].color} - ${size}) → ${next} un.`);
+        }
+
+        // Modal de Produto (Criação e Edição)
+        function openProductModal(productId = null) {
+            const form = document.getElementById('form-product');
+            form.reset();
+            document.getElementById('prod-id').value = '';
+
+            if (productId) {
+                const prod = state.products.find(p => p.id === productId);
+                document.getElementById('modal-product-title').textContent = 'Editar Produto & Grade';
+                document.getElementById('prod-id').value = prod.id;
+                document.getElementById('prod-name').value = prod.name;
+                document.getElementById('prod-sku').value = prod.sku;
+                document.getElementById('prod-category').value = prod.category;
+                document.getElementById('prod-brand').value = prod.brand;
+                document.getElementById('prod-cost').value = prod.cost;
+                document.getElementById('prod-price').value = prod.price;
+                state.modalVariants = JSON.parse(JSON.stringify(prod.variants));
+            } else {
+                document.getElementById('modal-product-title').textContent = 'Cadastrar Novo Produto';
+                state.modalVariants = [
+                    { color: 'Preto', hex: '#0f172a', stock: { PP: 1, P: 3, M: 4, G: 2, GG: 1 } }
+                ];
+            }
+
+            renderModalVariantsTable();
+            openModal('modal-product');
+        }
+
+        function addVariantRow() {
+            const colorInput = document.getElementById('new-variant-color');
+            const hexInput = document.getElementById('new-variant-hex');
+            const colorName = colorInput.value.trim();
+            if (!colorName) {
+                showToast('Informe o nome da cor antes de adicionar.', 'warning');
+                return;
+            }
+            state.modalVariants.push({
+                color: colorName,
+                hex: hexInput.value,
+                stock: { PP: 0, P: 2, M: 2, G: 2, GG: 0 }
+            });
+            colorInput.value = '';
+            renderModalVariantsTable();
+        }
+
+        function removeVariantRow(idx) {
+            if (state.modalVariants.length <= 1) {
+                showToast('O produto precisa ter pelo menos uma cor na grade.', 'warning');
+                return;
+            }
+            state.modalVariants.splice(idx, 1);
+            renderModalVariantsTable();
+        }
+
+        function renderModalVariantsTable() {
+            const tbody = document.getElementById('modal-variants-tbody');
+            tbody.innerHTML = state.modalVariants.map((v, idx) => `
+                <tr>
+                    <td class="py-2 px-3 text-left font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full border border-slate-300" style="background:${v.hex}"></span>
+                            <span>${v.color}</span>
+                        </div>
+                    </td>
+                    ${SIZES.map(sz => `
+                        <td class="py-2 px-1.5">
+                            <input type="number" min="0" value="${v.stock[sz] || 0}" 
+                                onchange="state.modalVariants[${idx}].stock['${sz}'] = Math.max(0, parseInt(this.value) || 0)"
+                                class="w-14 text-center border border-slate-200 rounded-lg py-1 text-xs font-semibold">
+                        </td>
+                    `).join('')}
+                    <td class="py-2 px-2">
+                        <button type="button" onclick="removeVariantRow(${idx})" class="text-slate-400 hover:text-rose-600">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('prod-id').value;
+            const productData = {
+                id: id || 'p' + Date.now(),
+                name: document.getElementById('prod-name').value.trim(),
+                sku: document.getElementById('prod-sku').value.trim().toUpperCase(),
+                category: document.getElementById('prod-category').value,
+                brand: document.getElementById('prod-brand').value.trim(),
+                cost: parseFloat(document.getElementById('prod-cost').value) || 0,
+                price: parseFloat(document.getElementById('prod-price').value) || 0,
+                variants: state.modalVariants
+            };
+
+            if (id) {
+                const idx = state.products.findIndex(p => p.id === id);
+                if (idx !== -1) state.products[idx] = productData;
+                showToast('Produto atualizado com sucesso!');
+            } else {
+                state.products.unshift(productData);
+                showToast('Novo produto cadastrado na grade!');
+            }
+
+            saveAllData();
+            closeModal('modal-product');
+            renderStockTable();
+        }
+
+        function deleteProduct(id) {
+            openConfirmModal(
+                'Excluir Produto?',
+                'Esta peça e toda sua grade de tamanhos serão removidas do catálogo.',
+                () => {
+                    state.products = state.products.filter(p => p.id !== id);
+                    saveAllData();
+                    renderStockTable();
+                    showToast('Produto removido do estoque.');
+                }
+            );
+        }
+
+        // ==================== 3. FRENTE DE CAIXA (PDV) ====================
+        function renderPdv() {
+            // Popular select de clientes
+            const custSelect = document.getElementById('pdv-customer-select');
+            const currentVal = custSelect.value;
+            custSelect.innerHTML = `<option value="">Venda Avulsa (Consumidor Final)</option>` +
+                state.customers.map(c => `<option value="${c.id}">${c.name} (${c.phone})</option>`).join('');
+            custSelect.value = currentVal;
+
+            // Pills de categorias
+            const categories = ['ALL', ...new Set(state.products.map(p => p.category))];
+            document.getElementById('pdv-category-pills').innerHTML = categories.map(cat => {
+                const active = state.pdvCategory === cat;
+                return `<button onclick="setPdvCategory('${cat}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                    ${cat === 'ALL' ? 'Todas Peças' : cat}
+                </button>`;
+            }).join('');
+
+            renderPdvProducts();
+            renderCart();
+        }
+
+        function setPdvCategory(cat) {
+            state.pdvCategory = cat;
+            renderPdv();
+        }
+
+        function renderPdvProducts() {
+            const query = document.getElementById('pdv-search').value.toLowerCase();
+            const grid = document.getElementById('pdv-products-grid');
+
+            const list = state.products.filter(p => {
+                const matchQ = p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query);
+                const matchCat = state.pdvCategory === 'ALL' || p.category === state.pdvCategory;
+                return matchQ && matchCat;
+            });
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">Nenhuma peça encontrada.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(prod => {
+                let totalAvailable = 0;
+                prod.variants.forEach(v => SIZES.forEach(sz => totalAvailable += Number(v.stock[sz] || 0)));
+
+                return `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-brand-400 hover:shadow-md transition-all flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${prod.sku}</span>
+                            <span class="text-[11px] font-semibold ${totalAvailable > 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                                ${totalAvailable > 0 ? `${totalAvailable} disp.` : 'Esgotado'}
+                            </span>
+                        </div>
+                        <h4 class="font-display font-bold text-sm text-slate-900 line-clamp-2">${prod.name}</h4>
+                        <p class="text-xs text-slate-400 mt-0.5">${prod.brand}</p>
+                        
+                        <!-- Bolinhas de Cores -->
+                        <div class="flex items-center gap-1.5 mt-3">
+                            ${prod.variants.map(v => `
+                                <span title="${v.color}" class="w-4 h-4 rounded-full border border-slate-300" style="background:${v.hex}"></span>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span class="font-display font-extrabold text-base text-slate-900">${formatBRL(prod.price)}</span>
+                        <button onclick="openPdvVariantSelector('${prod.id}')" ${totalAvailable === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Selecionar
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openPdvVariantSelector(productId) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod) return;
+
+            state.pdvActiveProduct = prod;
+            state.pdvSelectedColorIdx = 0;
+            state.pdvSelectedSize = null;
+
+            document.getElementById('pdv-modal-sku').textContent = prod.sku;
+            document.getElementById('pdv-modal-name').textContent = prod.name;
+            document.getElementById('pdv-modal-price').textContent = formatBRL(prod.price);
+
+            renderPdvModalOptions();
+            openModal('modal-pdv-variant');
+        }
+
+        function selectPdvModalColor(idx) {
+            state.pdvSelectedColorIdx = idx;
+            state.pdvSelectedSize = null;
+            renderPdvModalOptions();
+        }
+
+        function selectPdvModalSize(sz) {
+            state.pdvSelectedSize = sz;
+            renderPdvModalOptions();
+        }
+
+        function renderPdvModalOptions() {
+            const prod = state.pdvActiveProduct;
+            const colorsDiv = document.getElementById('pdv-modal-colors');
+            colorsDiv.innerHTML = prod.variants.map((v, idx) => {
+                const active = idx === state.pdvSelectedColorIdx;
+                return `
+                <button type="button" onclick="selectPdvModalColor(${idx})" class="px-3 py-2 rounded-xl border-2 text-xs font-semibold flex items-center gap-2 transition-all ${active ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}">
+                    <span class="w-3.5 h-3.5 rounded-full border border-slate-300" style="background:${v.hex}"></span>
+                    <span>${v.color}</span>
+                </button>`;
+            }).join('');
+
+            const activeVariant = prod.variants[state.pdvSelectedColorIdx];
+            const sizesDiv = document.getElementById('pdv-modal-sizes');
+
+            sizesDiv.innerHTML = SIZES.map(sz => {
+                // Descontar o que já está no carrinho para evitar overselling
+                const inCartQty = state.cart
+                    .filter(c => c.productId === prod.id && c.color === activeVariant.color && c.size === sz)
+                    .reduce((acc, c) => acc + c.qty, 0);
+                const available = Math.max(0, Number(activeVariant.stock[sz] || 0) - inCartQty);
+                const active = state.pdvSelectedSize === sz;
+
+                return `
+                <button type="button" onclick="selectPdvModalSize('${sz}')" ${available === 0 ? 'disabled' : ''}
+                    class="py-2.5 rounded-xl border text-center transition-all ${available === 0 ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed' : active ? 'border-brand-600 bg-brand-600 text-white font-bold shadow-sm' : 'border-slate-200 hover:border-brand-400 text-slate-800 font-semibold'}">
+                    <span class="block text-xs">${sz}</span>
+                    <span class="block text-[10px] ${active ? 'text-brand-100' : 'text-slate-400'}">${available} un</span>
+                </button>`;
+            }).join('');
+
+            document.getElementById('pdv-modal-confirm-btn').disabled = !state.pdvSelectedSize;
+        }
+
+        function confirmAddVariantToCart() {
+            const prod = state.pdvActiveProduct;
+            const variant = prod.variants[state.pdvSelectedColorIdx];
+            const size = state.pdvSelectedSize;
+            if (!prod || !variant || !size) return;
+
+            const existing = state.cart.find(item => item.productId === prod.id && item.color === variant.color && item.size === size);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                state.cart.push({
+                    productId: prod.id,
+                    sku: prod.sku,
+                    name: prod.name,
+                    color: variant.color,
+                    hex: variant.hex,
+                    size: size,
+                    price: prod.price,
+                    qty: 1
+                });
+            }
+
+            closeModal('modal-pdv-variant');
+            renderCart();
+            showToast(`${prod.name} (${variant.color} - ${size}) adicionado!`);
+        }
+
+        function updateCartQty(idx, delta) {
+            const item = state.cart[idx];
+            if (!item) return;
+
+            if (delta > 0) {
+                const prod = state.products.find(p => p.id === item.productId);
+                const variant = prod?.variants.find(v => v.color === item.color);
+                const maxStock = variant ? Number(variant.stock[item.size] || 0) : 0;
+                if (item.qty + 1 > maxStock) {
+                    showToast('Quantidade máxima disponível em estoque atingida.', 'warning');
+                    return;
+                }
+                item.qty += 1;
+            } else {
+                item.qty -= 1;
+                if (item.qty <= 0) state.cart.splice(idx, 1);
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            state.cart = [];
+            document.getElementById('pdv-discount-value').value = 0;
+            renderCart();
+        }
+
+        function selectPaymentMethod(method) {
+            state.selectedPayment = method;
+            document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                const isSelected = btn.dataset.pay === method;
+                btn.className = isSelected
+                    ? 'pay-method-btn py-2 px-2 rounded-xl border-2 border-brand-600 bg-brand-50 text-brand-700 text-xs font-bold flex flex-col items-center gap-1 transition-all'
+                    : 'pay-method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex flex-col items-center gap-1 transition-all';
+            });
+
+            document.getElementById('payment-credit-options').classList.toggle('hidden', method !== 'Crédito');
+            document.getElementById('payment-cash-options').classList.toggle('hidden', method !== 'Dinheiro');
+            updateCartTotals();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('pdv-cart-items');
+            if (state.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-slate-400 space-y-2">
+                        <i data-lucide="shopping-bag" class="w-8 h-8 mx-auto opacity-40"></i>
+                        <p class="text-xs">Sua sacola está vazia. Selecione peças ao lado.</p>
+                    </div>`;
+            } else {
+                container.innerHTML = state.cart.map((item, idx) => `
+                    <div class="pt-3 first:pt-0 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-slate-800 truncate">${item.name}</p>
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                                <span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background:${item.hex}"></span>
+                                <span>${item.color}</span>
+                                <span>• Tam: <strong>${item.size}</strong></span>
+                            </div>
+                            <p class="text-xs font-semibold text-brand-600 mt-0.5">${formatBRL(item.price * item.qty)}</p>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1">
+                            <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 rounded bg-white text-slate-700 font-bold text-xs shadow-2xs">-</button>
+                            <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+                            <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 rounded bg-white text-slate-700 font-bold text-xs shadow-2xs">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+            updateCartTotals();
+        }
+
+        function updateCartTotals() {
+            const totalQty = state.cart.reduce((acc, i) => acc + i.qty, 0);
+            const subtotal = state.cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+
+            const discType = document.getElementById('pdv-discount-type').value;
+            const discRaw = parseFloat(document.getElementById('pdv-discount-value').value) || 0;
+            
+            let discountAmount = discType === 'percent' ? (subtotal * (Math.min(100, discRaw) / 100)) : discRaw;
+            discountAmount = Math.min(subtotal, Math.max(0, discountAmount));
+
+            const finalTotal = Math.max(0, subtotal - discountAmount);
+
+            document.getElementById('pdv-total-qty').textContent = totalQty;
+            document.getElementById('pdv-subtotal').textContent = formatBRL(subtotal);
+            document.getElementById('pdv-final-total').textContent = formatBRL(finalTotal);
+
+            // Atualizar parcelas se Crédito
+            const instSelect = document.getElementById('pdv-installments');
+            let instOptions = '';
+            for (let p = 1; p <= 6; p++) {
+                const val = finalTotal / p;
+                instOptions += `<option value="${p}x de ${formatBRL(val)}">${p}x de ${formatBRL(val)} sem juros</option>`;
+            }
+            instSelect.innerHTML = instOptions;
+
+            calculateCashChange();
+            return { subtotal, discountAmount, finalTotal };
+        }
+
+        function calculateCashChange() {
+            const subtotal = state.cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+            const discType = document.getElementById('pdv-discount-type').value;
+            const discRaw = parseFloat(document.getElementById('pdv-discount-value').value) || 0;
+            const discount = Math.min(subtotal, discType === 'percent' ? subtotal * (discRaw / 100) : discRaw);
+            const finalTotal = Math.max(0, subtotal - discount);
+
+            const received = parseFloat(document.getElementById('pdv-cash-received').value) || 0;
+            const change = Math.max(0, received - finalTotal);
+            document.getElementById('pdv-cash-change').textContent = formatBRL(change);
+        }
+
+        function finalizeSale() {
+            if (state.cart.length === 0) {
+                showToast('Adicione pelo menos uma peça à sacola antes de finalizar.', 'warning');
+                return;
+            }
+
+            const { subtotal, discountAmount, finalTotal } = updateCartTotals();
+            const customerId = document.getElementById('pdv-customer-select').value;
+            const customerObj = state.customers.find(c => c.id === customerId);
+
+            // Validar troco em dinheiro
+            let paymentDetails = 'À vista';
+            if (state.selectedPayment === 'Crédito') {
+                paymentDetails = document.getElementById('pdv-installments').value;
+            } else if (state.selectedPayment === 'Dinheiro') {
+                const received = parseFloat(document.getElementById('pdv-cash-received').value) || 0;
+                if (received > 0 && received < finalTotal) {
+                    showToast('O valor recebido em dinheiro é menor que o total da venda.', 'error');
+                    return;
+                }
+                if (received >= finalTotal) {
+                    paymentDetails = `Recebido ${formatBRL(received)} • Troco ${formatBRL(received - finalTotal)}`;
+                }
+            }
+
+            // Baixa automática no estoque da grade
+            state.cart.forEach(cartItem => {
+                const prod = state.products.find(p => p.id === cartItem.productId);
+                if (prod) {
+                    const variant = prod.variants.find(v => v.color === cartItem.color);
+                    if (variant && variant.stock[cartItem.size] !== undefined) {
+                        variant.stock[cartItem.size] = Math.max(0, variant.stock[cartItem.size] - cartItem.qty);
+                    }
+                }
+            });
+
+            // Criar registro da venda
+            const saleRecord = {
+                id: 'VND-' + (1001 + state.sales.length),
+                date: new Date().toISOString(),
+                customerId: customerObj ? customerObj.id : null,
+                customerName: customerObj ? customerObj.name : 'Consumidor Final',
+                items: JSON.parse(JSON.stringify(state.cart)),
+                subtotal,
+                discount: discountAmount,
+                total: finalTotal,
+                paymentMethod: state.selectedPayment,
+                paymentDetails,
+                status: 'Concluída'
+            };
+
+            state.sales.unshift(saleRecord);
+            saveAllData();
+
+            // Limpar PDV e exibir comprovante
+            state.cart = [];
+            document.getElementById('pdv-discount-value').value = 0;
+            document.getElementById('pdv-cash-received').value = '';
+            renderPdv();
+            showReceiptModal(saleRecord);
+            showToast(`Venda ${saleRecord.id} concluída com sucesso!`);
+        }
+
+        function showReceiptModal(sale) {
+            document.getElementById('rec-id').textContent = `CUPOM #${sale.id}`;
+            document.getElementById('rec-date').textContent = new Date(sale.date).toLocaleString('pt-BR');
+            document.getElementById('rec-customer').textContent = sale.customerName;
+            
+            document.getElementById('rec-items').innerHTML = sale.items.map(i => `
+                <div class="flex justify-between">
+                    <span>${i.qty}x ${i.name} (${i.color}/${i.size})</span>
+                    <span class="font-semibold">${formatBRL(i.qty * i.price)}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('rec-subtotal').textContent = formatBRL(sale.subtotal);
+            document.getElementById('rec-discount').textContent = `- ${formatBRL(sale.discount)}`;
+            document.getElementById('rec-total').textContent = formatBRL(sale.total);
+            document.getElementById('rec-payment').textContent = `${sale.paymentMethod} (${sale.paymentDetails})`;
+
+            openModal('modal-receipt');
+        }
+
+        // ==================== 4. GESTÃO DE CLIENTES (CRM) ====================
+        function renderCustomers() {
+            const query = document.getElementById('customer-search').value.toLowerCase();
+            const grid = document.getElementById('customers-grid');
+
+            const filtered = state.customers.filter(c =>
+                c.name.toLowerCase().includes(query) ||
+                c.phone.toLowerCase().includes(query) ||
+                (c.cpf && c.cpf.includes(query))
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500">Nenhum cliente encontrado.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(cust => {
+                const custSales = state.sales.filter(s => s.customerId === cust.id && s.status === 'Concluída');
+                const ltv = custSales.reduce((acc, s) => acc + s.total, 0);
+
+                return `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-full bg-brand-50 text-brand-700 font-display font-bold flex items-center justify-center text-sm shrink-0">
+                                    ${cust.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()}
+                                </div>
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-slate-900">${cust.name}</h3>
+                                    <p class="text-xs text-slate-500">${cust.phone}</p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Tam. ${cust.size || 'M'}</span>
+                        </div>
+
+                        <div class="mt-4 space-y-1 text-xs text-slate-500">
+                            ${cust.email ? `<p class="flex items-center gap-1.5"><i data-lucide="mail" class="w-3.5 h-3.5"></i> ${cust.email}</p>` : ''}
+                            ${cust.cpf ? `<p class="flex items-center gap-1.5"><i data-lucide="id-card" class="w-3.5 h-3.5"></i> CPF: ${cust.cpf}</p>` : ''}
+                            ${cust.notes ? `<p class="mt-2 p-2.5 rounded-xl bg-slate-50 text-slate-600 italic">"${cust.notes}"</p>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <span class="text-[11px] text-slate-400 block">Total Gasto (LTV)</span>
+                                <span class="font-display font-extrabold text-base text-emerald-600">${formatBRL(ltv)}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[11px] text-slate-400 block">Compras</span>
+                                <span class="font-bold text-sm text-slate-800">${custSales.length} pedido(s)</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="openCustomerHistory('${cust.id}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                                <i data-lucide="history" class="w-3.5 h-3.5"></i> Histórico
+                            </button>
+                            <button onclick="openCustomerModal('${cust.id}')" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-300">
+                                <i data-lucide="edit-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openCustomerModal(customerId = null) {
+            document.getElementById('cust-id').value = '';
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('cust-cpf').value = '';
+            document.getElementById('cust-email').value = '';
+            document.getElementById('cust-size').value = 'M';
+            document.getElementById('cust-notes').value = '';
+
+            if (customerId) {
+                const c = state.customers.find(item => item.id === customerId);
+                if (c) {
+                    document.getElementById('modal-customer-title').textContent = 'Editar Cliente';
+                    document.getElementById('cust-id').value = c.id;
+                    document.getElementById('cust-name').value = c.name;
+                    document.getElementById('cust-phone').value = c.phone;
+                    document.getElementById('cust-cpf').value = c.cpf || '';
+                    document.getElementById('cust-email').value = c.email || '';
+                    document.getElementById('cust-size').value = c.size || 'M';
+                    document.getElementById('cust-notes').value = c.notes || '';
+                }
+            } else {
+                document.getElementById('modal-customer-title').textContent = 'Cadastrar Novo Cliente';
+            }
+            openModal('modal-customer');
+        }
+
+        function saveCustomer(e) {
+            e.preventDefault();
+            const id = document.getElementById('cust-id').value;
+            const customerData = {
+                id: id || 'c' + Date.now(),
+                name: document.getElementById('cust-name').value.trim(),
+                phone: document.getElementById('cust-phone').value.trim(),
+                cpf: document.getElementById('cust-cpf').value.trim(),
+                email: document.getElementById('cust-email').value.trim(),
+                size: document.getElementById('cust-size').value,
+                notes: document.getElementById('cust-notes').value.trim()
+            };
+
+            if (id) {
+                const idx = state.customers.findIndex(c => c.id === id);
+                if (idx !== -1) state.customers[idx] = customerData;
+                showToast('Cadastro do cliente atualizado!');
+            } else {
+                state.customers.unshift(customerData);
+                showToast('Cliente cadastrado com sucesso!');
+            }
+
+            saveAllData();
+            closeModal('modal-customer');
+            renderCustomers();
+            renderPdv();
+        }
+
+        function openCustomerHistory(customerId) {
+            const cust = state.customers.find(c => c.id === customerId);
+            if (!cust) return;
+
+            const custSales = state.sales.filter(s => s.customerId === customerId);
+            const totalSpent = custSales.filter(s => s.status === 'Concluída').reduce((acc, s) => acc + s.total, 0);
+
+            document.getElementById('hist-cust-name').textContent = cust.name;
+            document.getElementById('hist-cust-meta').textContent = `${cust.phone} • Tamanho Preferido: ${cust.size} • LTV: ${formatBRL(totalSpent)}`;
+
+            const listEl = document.getElementById('hist-cust-list');
+            if (custSales.length === 0) {
+                listEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Este cliente ainda não possui compras registradas.</p>`;
+            } else {
+                listEl.innerHTML = custSales.map(s => `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-xs text-brand-700">${s.id} • ${new Date(s.date).toLocaleDateString('pt-BR')}</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.status === 'Concluída' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.status}</span>
+                        </div>
+                        <div class="text-xs text-slate-700 space-y-1">
+                            ${s.items.map(i => `<p>• ${i.qty}x ${i.name} (${i.color} - ${i.size}) — ${formatBRL(i.price * i.qty)}</p>`).join('')}
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 flex justify-between text-xs font-bold">
+                            <span class="text-slate-500">Pagamento: ${s.paymentMethod}</span>
+                            <span class="text-slate-900">Total: ${formatBRL(s.total)}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            openModal('modal-customer-history');
+        }
+
+        // ==================== 5. RELATÓRIOS & ESTORNOS ====================
+        function getFilteredSales() {
+            const start = document.getElementById('report-date-start').value;
+            const end = document.getElementById('report-date-end').value;
+            const pay = document.getElementById('report-payment-filter').value;
+
+            return state.sales.filter(s => {
+                const saleDay = s.date.slice(0, 10);
+                const matchStart = !start || saleDay >= start;
+                const matchEnd = !end || saleDay <= end;
+                const matchPay = pay === 'ALL' || s.paymentMethod === pay;
+                return matchStart && matchEnd && matchPay;
+            });
+        }
+
+        function clearReportFilters() {
+            document.getElementById('report-date-start').value = '';
+            document.getElementById('report-date-end').value = '';
+            document.getElementById('report-payment-filter').value = 'ALL';
+            renderReports();
+        }
+
+        function renderReports() {
+            const filtered = getFilteredSales();
+            const active = filtered.filter(s => s.status === 'Concluída');
+            const canceled = filtered.filter(s => s.status === 'Estornada');
+
+            const rev = active.reduce((acc, s) => acc + s.total, 0);
+            document.getElementById('rep-total-revenue').textContent = formatBRL(rev);
+            document.getElementById('rep-total-orders').textContent = active.length;
+            document.getElementById('rep-canceled-orders').textContent = canceled.length;
+
+            const tbody = document.getElementById('reports-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">Nenhuma movimentação encontrada para o filtro selecionado.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(s => {
+                const isDone = s.status === 'Concluída';
+                const totalPieces = s.items.reduce((acc, i) => acc + i.qty, 0);
+
+                return `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3.5 px-4 font-bold text-slate-900">${s.id}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-500">${new Date(s.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td class="py-3.5 px-4 font-medium text-slate-800">${s.customerName}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600">${totalPieces} peça(s)</td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${s.paymentMethod}</span>
+                    </td>
+                    <td class="py-3.5 px-4 font-bold ${isDone ? 'text-slate-900' : 'text-slate-400 line-through'}">${formatBRL(s.total)}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                            ${s.status}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right space-x-1">
+                        <button onclick='showReceiptModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' title="Ver Cupom" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50">
+                            <i data-lucide="receipt" class="w-4 h-4"></i>
+                        </button>
+                        ${isDone ? `
+                        <button onclick="cancelAndRefundSale('${s.id}')" title="Cancelar e Estornar ao Estoque" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function cancelAndRefundSale(saleId) {
+            openConfirmModal(
+                `Estornar Venda ${saleId}?`,
+                'A venda será marcada como estornada e todas as peças retornarão automaticamente para suas respectivas grades no estoque.',
+                () => {
+                    const sale = state.sales.find(s => s.id === saleId);
+                    if (!sale || sale.status !== 'Concluída') return;
+
+                    // Devolver peças ao estoque
+                    sale.items.forEach(item => {
+                        const prod = state.products.find(p => p.id === item.productId);
+                        if (prod) {
+                            const variant = prod.variants.find(v => v.color === item.color);
+                            if (variant && variant.stock[item.size] !== undefined) {
+                                variant.stock[item.size] += item.qty;
+                            }
+                        }
+                    });
+
+                    sale.status = 'Estornada';
+                    saveAllData();
+                    renderReports();
+                    showToast(`Venda ${saleId} estornada e peças devolvidas ao estoque!`);
+                }
+            );
+        }
+
+        function exportSalesCSV() {
+            const rows = getFilteredSales();
+            if (rows.length === 0) {
+                showToast('Não há dados filtrados para exportar.', 'warning');
+                return;
+            }
+
+            const headers = ['Pedido', 'Data', 'Cliente', 'Qtd_Pecas', 'Forma_Pagamento', 'Subtotal', 'Desconto', 'Total', 'Status'];
+            const csvLines = [
+                headers.join(';'),
+                ...rows.map(s => [
+                    s.id,
+                    new Date(s.date).toLocaleString('pt-BR'),
+                    `"${s.customerName}"`,
+                    s.items.reduce((a, i) => a + i.qty, 0),
+                    s.paymentMethod,
+                    s.subtotal.toFixed(2).replace('.', ','),
+                    s.discount.toFixed(2).replace('.', ','),
+                    s.total.toFixed(2).replace('.', ','),
+                    s.status
+                ].join(';'))
+            ];
+
+            const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `relatorio_vendas_atelierflow_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('Relatório CSV exportado com sucesso!');
+        }
+
+        // ==================== BOOTSTRAP DA APLICAÇÃO ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('current-date-display').textContent = new Date().toLocaleDateString('pt-BR', {
+                weekday: 'short', day: '2-digit', month: 'long', year: 'numeric'
+            });
+
+            loadData();
+            updateLowStockBadge();
+            renderDashboard();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
