@@ -42,6 +42,8 @@ Lojas de roupas enfrentam rupturas de estoque e perda de vendas quando controlam
 ---
 
 ## 📸 Preview do Sistema
+<img width="1871" height="950" alt="Captura de Tela (271)" src="https://github.com/user-attachments/assets/f64f56b1-5514-411e-a613-51824a897b03" />
+
 
 > *Adicione aqui capturas de tela do Dashboard e do PDV após subir os prints na pasta `assets/`.*
 
